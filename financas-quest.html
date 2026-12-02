@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Finanças Quest: O Dia a Dia do Analista</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#141a2e;--panel:#1f2845;--line:#47568a;--txt:#eef1ff;--mut:#a9b3d6;--gold:#ffd166;--ok:#4ade80;--bad:#fb7185;--blue:#60a5fa;
+--px:'Press Start 2P',monospace;--vt:'VT323',monospace;--ui:'Inter',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--ui);display:flex;justify-content:center}
+#app{width:100%;max-width:1360px;height:100vh;height:100dvh;padding:12px;display:flex;flex-direction:column;gap:10px}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--panel);border:3px solid var(--line);box-shadow:4px 4px 0 #0008;padding:10px 14px}
+h1{font:13px var(--px);color:var(--gold);margin-right:auto}
+.stat{font:20px var(--vt);color:var(--mut)}.stat b{color:var(--txt);font-weight:400}
+#health{width:220px}#bar{height:14px;border:2px solid var(--line);background:#0b0f1d}
+#fill{height:100%;width:60%;background:var(--ok);transition:width .6s steps(12),background .3s}
+main{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr;gap:10px}
+.box{background:var(--panel);border:3px solid var(--line);box-shadow:4px 4px 0 #0008;min-height:0}
+#scene{display:flex;align-items:center;justify-content:center;background:#0b0f1d;overflow:hidden}
+canvas{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#panel{padding:18px;overflow:auto;display:flex;flex-direction:column;gap:11px}
+#panel>*{flex-shrink:0}
+h2{font:14px/1.6 var(--px);color:var(--gold)}
+p{line-height:1.5;font-size:15px}.mut{color:var(--mut)}
+.who{font:22px var(--vt);color:var(--blue)}
+button{font:10px/1.6 var(--px);color:#111;background:var(--gold);border:0;border-bottom:4px solid #b88a22;padding:12px 14px;cursor:pointer}
+button:hover:not(:disabled){filter:brightness(1.1)}button:active:not(:disabled){transform:translateY(2px)}
+button.sec{background:#b9c4ee;border-color:#6f7db3}button.danger{background:var(--bad);border-color:#a83b50}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.opt{font:600 14px/1.4 var(--ui);text-align:left;background:#2c3861;color:var(--txt);border:2px solid var(--line);padding:11px 12px;display:flex;gap:10px}
+.opt:disabled{cursor:default;opacity:.55}
+.opt.right{border-color:var(--ok);background:#17462f;opacity:1}.opt.wrong{border-color:var(--bad);background:#552133;opacity:1}
+.opt i{font:10px/2 var(--px);font-style:normal;color:var(--gold)}
+#fb{border-left:5px solid var(--ok);background:#0e1427;padding:11px 13px}
+#fb.no{border-color:var(--bad)}#fb strong{font:10px/1.8 var(--px);display:block;margin-bottom:5px;color:var(--ok)}#fb.no strong{color:var(--bad)}#fb p{font-size:14px}
+input{font:24px var(--vt);padding:9px 12px;background:#0b0f1d;color:var(--txt);border:3px solid var(--line);width:100%}
+#err{color:var(--bad);font-size:13px;min-height:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.title{font:24px/1.5 var(--px);color:var(--gold);text-shadow:4px 4px 0 #7a3e9d}
+table{width:100%;border-collapse:collapse;font:19px var(--vt)}
+th,td{padding:4px 6px;text-align:left;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:400}
+tr.me{background:var(--gold);color:#111}
+td.nm{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scroll{overflow:auto;max-height:36vh}
+dialog{margin:auto;max-width:560px;width:92%;max-height:90vh;background:var(--panel);color:var(--txt);border:3px solid var(--gold);padding:18px}
+dialog[open]{display:flex;flex-direction:column;gap:14px}dialog::backdrop{background:#000b}
+@media(max-width:850px){#app{height:auto;min-height:100vh}main{grid-template-columns:1fr}#scene{aspect-ratio:16/9}}
+@media(max-height:700px) and (min-width:851px){#panel{padding:12px;gap:7px}p{font-size:13.5px}.opt{font-size:13px;padding:8px}h2{font-size:12px}.title{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1>FINANÇAS QUEST</h1>
+<div class="stat">Analista: <b id="hName">—</b></div>
+<div class="stat">Pontos: <b id="hScore">0</b></div>
+<div class="stat">Tempo: <b id="hTime">00:00</b></div>
+<div id="health"><div class="stat">Saúde Financeira: <b id="hHealth">60%</b></div><div id="bar"><div id="fill"></div></div></div>
+<button class="sec" id="mute" aria-label="Ligar ou desligar som">SOM: ON</button>
+</header>
+<main>
+<div class="box" id="scene"><canvas id="cv" width="320" height="200" aria-label="Escritório em pixel art"></canvas></div>
+<section class="box" id="panel" aria-live="polite"></section>
+</main>
+</div>
+<dialog id="dlg"></dialog>
+<script>
+const $=id=>document.getElementById(id);
+const CHARS={
+ contador:{n:"Sr. Nogueira",c:"Contador",skin:"#e8b48c",hair:"#9a9aa8",shirt:"#5b7a5e",glasses:1},
+ gerente:{n:"Bruna",c:"Gerente Comercial",skin:"#a96f4c",hair:"#2b1b18",shirt:"#c2415d",long:1},
+ diretor:{n:"Marcos",c:"Diretor de Operações",skin:"#f0c3a0",hair:"#4a2f1d",shirt:"#33415c",tie:1},
+ estagiario:{n:"Léo",c:"Estagiário",skin:"#c98e66",hair:"#d97706",shirt:"#2a9d8f"},
+ ceo:{n:"Helena",c:"CEO",skin:"#f2cbb0",hair:"#7c2d12",shirt:"#6d3fa0",long:1,glasses:1},
+ cobranca:{n:"Renata",c:"Coordenadora de Cobrança",skin:"#7d4f35",hair:"#151018",shirt:"#d9822b",long:1}
+};
+// A primeira alternativa de cada desafio é a correta; a ordem é embaralhada na tela.
+const Q=[
+{who:"contador",t:"Fechamento de caixa com divergência",s:"São 17h e o fluxo de caixa não fecha: a planilha mostra R$ 48.500, mas o saldo real é R$ 47.250. Preciso do relatório hoje!",
+o:["Rastrear os lançamentos do período contra extratos e comprovantes, procurando a diferença de R$ 1.250.",
+"Criar um lançamento de “ajuste” de R$ 1.250 para a planilha bater.",
+"Enviar o relatório com R$ 48.500 e investigar só no fechamento do próximo mês."],
+ok:"Você achou um recebimento de R$ 1.250 lançado em duplicidade. Corrigir a origem, com comprovante, mantém o caixa confiável e auditável.",
+no:"Forçar ou adiar o acerto esconde a causa. A empresa passa a decidir com dinheiro que não existe e perde rastreabilidade em auditorias."},
+{who:"diretor",t:"Viabilidade de um novo projeto",s:"Quero automatizar a expedição: investimento de R$ 100 mil e ganho líquido de R$ 40 mil por ano, durante 3 anos. O custo de capital é 15% ao ano. O ROI é de 20%, aprovamos?",
+o:["Calcular o VPL: a 15% a.a. ele fica em cerca de –R$ 8,7 mil. Não aprovar neste formato e rever custos ou ganhos.",
+"Aprovar: entram R$ 120 mil e saem R$ 100 mil, então o projeto com certeza cria valor.",
+"Aprovar, porque o payback de 2,5 anos é menor que os 3 anos do projeto."],
+ok:"Trazidos a valor presente, os R$ 120 mil valem cerca de R$ 91,3 mil. VPL negativo indica retorno abaixo do custo de capital.",
+no:"ROI simples e payback simples ignoram o valor do dinheiro no tempo. Descontando a 15% a.a., o VPL é de cerca de –R$ 8,7 mil: o projeto destrói valor."},
+{who:"gerente",t:"Gestão de capital de giro",s:"Vendemos muito, mas o caixa vive apertado! Estoque gira em 45 dias, clientes pagam em 60 e pagamos fornecedores em 30. Quero dar ainda mais prazo para vender mais.",
+o:["Reduzir o ciclo financeiro de 75 dias: renegociar fornecedores, girar o estoque e controlar o prazo dos clientes.",
+"Dar 90 dias aos clientes: mais vendas resolvem automaticamente a falta de caixa.",
+"Pegar cheque especial todo mês para cobrir o buraco, sem mexer nos prazos."],
+ok:"Ciclo financeiro = 45 + 60 – 30 = 75 dias. Cada dia reduzido libera caixa e diminui a necessidade de financiar a operação.",
+no:"Crescer com ciclo longo aumenta a necessidade de capital de giro, e crédito caro corrói a margem. Lucro no papel não garante caixa."},
+{who:"estagiario",t:"Conciliação bancária",s:"Chefe, o extrato mostra uma tarifa de R$ 85 que não está no sistema, e um pagamento a fornecedor registrado ontem ainda não apareceu no banco. O que eu faço?",
+o:["Registrar a tarifa após conferir sua origem e manter o pagamento como pendência de conciliação, acompanhando a compensação.",
+"Apagar o pagamento do sistema e ignorar a tarifa, já que o valor é pequeno.",
+"Lançar o pagamento de novo para forçar a atualização e não registrar a tarifa."],
+ok:"A tarifa já ocorreu e precisa ser contabilizada. O pagamento em trânsito é uma diferença temporária, que deve ficar documentada.",
+no:"Apagar ou duplicar lançamentos distorce o saldo e pode gerar pagamento em dobro. Tarifas pequenas também se acumulam."},
+{who:"ceo",t:"Corte de despesas x investimento",s:"Precisamos economizar R$ 50 mil no trimestre sem comprometer o futuro. Qual é a sua proposta?",
+o:["Revisar gasto a gasto: cortar licenças ociosas e desperdícios, renegociar contratos e preservar o que gera retorno.",
+"Cortar 20% de todas as áreas igualmente, porque é rápido e parece justo.",
+"Suspender a manutenção preventiva e o treinamento de vendas até segunda ordem."],
+ok:"Priorizar por impacto e retorno gera a economia sem enfraquecer a capacidade de produzir e vender.",
+no:"Cortes lineares ou em itens essenciais economizam agora e cobram depois: máquinas paradas, vendas menores e custos maiores."},
+{who:"cobranca",t:"Análise de inadimplência",s:"A inadimplência saltou de 4% para 12% em três meses. O comercial quer continuar vendendo a prazo do mesmo jeito. Como agimos?",
+o:["Analisar o aging por cliente e faixa de atraso, renegociar conforme o risco e revisar a política de crédito.",
+"Bloquear imediatamente todas as vendas a prazo, para todos os clientes.",
+"Esperar mais um trimestre e compensar as perdas vendendo mais."],
+ok:"Segmentar a carteira mostra onde está o risco, prioriza a cobrança e protege os bons clientes.",
+no:"Bloquear todos afasta bons pagadores; esperar aumenta a perda, pois dívidas antigas costumam ser mais difíceis de receber."}
+];
+// ---------- estado ----------
+let S={name:"",i:0,hits:0,score:0,health:60,start:0,time:0,streak:0,playing:false,who:null,mood:"neutral",id:null};
+let mem=[],muted=false,ac=null;
+const KEY="financasQuestRanking";
+function load(){try{const r=JSON.parse(localStorage.getItem(KEY)||"[]");return Array.isArray(r)?r:[]}catch(e){return mem}}
+function save(r){mem=r;try{localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}}
+const sortR=r=>r.sort((a,b)=>b.hits-a.hits||b.score-a.score||a.time-b.time);
+const fmt=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+// ---------- som ----------
+function tone(f,d,at=0,type="square",v=.06){
+ if(muted)return;
+ try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();
+ const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;
+ o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
+ o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}
+}
+const sfx={click:()=>tone(660,.07),ok:()=>{tone(988,.09);tone(1319,.35,.09)},
+ no:()=>{tone(220,.2,0,"sawtooth");tone(147,.4,.18,"sawtooth")},win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,i*.13))};
+// ---------- pixel art ----------
+const x=$("cv").getContext("2d");
+function r(a,b,w,h,c){x.fillStyle=c;x.fillRect(a,b,w,h)}
+function person(px,py,p,mood,blink){
+ if(p.long)r(px+3,py+5,26,30,p.hair);
+ r(px,py+31,32,30,p.shirt);r(px+12,py+27,8,7,p.skin);
+ r(px+6,py+6,20,23,p.skin);r(px+5,py+2,22,8,p.hair);r(px+5,py+8,3,8,p.hair);r(px+24,py+8,3,8,p.hair);
+ if(p.tie){r(px+12,py+32,8,4,"#fff");r(px+14,py+36,4,14,"#e63946")}
+ const e="#1b1424";
+ if(blink){r(px+10,py+17,4,1,e);r(px+19,py+17,4,1,e)}
+ else{r(px+11,py+15,3,3,e);r(px+19,py+15,3,3,e)}
+ if(p.glasses){x.strokeStyle="#222";x.lineWidth=1;x.strokeRect(px+9.5,py+13.5,6,6);x.strokeRect(px+17.5,py+13.5,6,6);r(px+15,py+15,3,1,"#222")}
+ if(mood=="happy"){r(px+11,py+22,2,2,e);r(px+13,py+23,7,3,"#fff");r(px+13,py+26,7,1,e);r(px+20,py+22,2,2,e);r(px+10,py+12,4,1,e);r(px+19,py+12,4,1,e)}
+ else if(mood=="sad"){r(px+13,py+23,7,2,e);r(px+11,py+25,2,2,e);r(px+20,py+25,2,2,e);r(px+10,py+13,2,1,e);r(px+12,py+12,3,1,e);r(px+18,py+12,3,1,e);r(px+21,py+13,2,1,e);r(px+29,py+8,3,5,"#7dd3fc")}
+ else r(px+13,py+24,7,2,e);
+}
+function bubble(a,b,t,c){r(a,b,22,20,"#fff");r(a+4,b+20,6,4,"#fff");x.fillStyle=c;x.font="14px 'Press Start 2P',monospace";x.fillText(t,a+5,b+17)}
+function draw(ms){
+ const f=Math.floor(ms/500);
+ r(0,0,320,150,"#52618f");r(0,145,320,5,"#2d365a");r(0,150,320,50,"#8a6250");
+ for(let i=0;i<320;i+=40){r(i,150,1,50,"#6f4c3e");r(i+20,175,20,1,"#6f4c3e")}
+ // janela e cidade
+ r(10,14,104,76,"#dbe4ff");r(14,18,96,68,"#8fd3ff");r(88,24,12,12,"#ffe08a");
+ const cx=14+(f*2)%70;r(cx,28,22,6,"#fff");r(cx+5,24,11,4,"#fff");
+ [[14,52,18],[33,38,16],[50,60,14],[65,45,20],[86,56,24]].forEach(([a,b,w],i)=>{r(a,b,w,86-b,i%2?"#3b4a78":"#4f6196");
+  for(let yy=b+4;yy<82;yy+=7)for(let xx=a+3;xx<a+w-3;xx+=6)r(xx,yy,2,3,(xx+yy)%3?"#ffe9a3":"#8190bd")});
+ r(61,18,3,68,"#dbe4ff");r(8,89,108,4,"#aab6e0");
+ // gráfico na parede: acompanha a saúde financeira
+ r(212,16,94,62,"#2b2240");r(215,19,88,56,"#f4f1e8");
+ [18,26,22,34,Math.round(S.health*.44)+4].forEach((h,i)=>r(222+i*16,70-h,10,h,i<4?"#60a5fa":S.health>=50?"#22a95b":"#e0455e"));
+ r(219,70,80,1,"#333");
+ // relógio
+ r(150,16,22,22,"#222a45");r(153,19,16,16,"#fff");r(160,21,2,7,"#222");r(160,26,f%2?6:5,2,"#222");
+ // planta
+ r(14,134,24,24,"#c8693f");r(12,132,28,5,"#e08355");
+ [[24,100,5,32],[13,108,12,9],[28,102,12,10],[17,93,10,10],[29,118,11,8],[10,121,14,8]].forEach((l,i)=>r(...l,i%2?"#3fa86b":"#2c8557"));
+ // jogador
+ r(105,92,50,58,"#252b45");
+ person(114,76,{skin:"#c68c65",hair:"#241a2e",shirt:"#3b82c4",tie:1},S.mood,f%8==0);
+ // mesa, monitor, objetos
+ r(62,130,182,10,"#d9a566");r(62,140,182,4,"#a87642");r(70,144,8,38,"#8d6137");r(228,144,8,38,"#8d6137");r(172,144,48,30,"#b88450");r(190,156,12,3,"#5d3f24");
+ r(170,88,52,35,"#1a1f33");r(173,91,46,29,"#0f3b4c");r(192,123,8,6,"#555e7c");r(184,128,24,3,"#555e7c");
+ for(let i=0;i<6;i++){const h=5+((i*7+f)%15);r(177+i*7,117-h,4,h,S.mood=="sad"?"#fb7185":"#4ade80")}
+ r(112,126,38,4,"#cfd6f0");r(80,119,10,11,"#fff");r(90,122,4,5,"#fff");r(83,112+f%2,2,4,"#dde");
+ r(226,125,14,5,"#fff");r(227,122,14,3,"#ffd166");
+ // visitante
+ if(S.who){person(262,108+(f%2),CHARS[S.who],S.mood,f%7==3);
+  r(268,169,8,20,"#232a42");r(282,169,8,20,"#232a42");
+  bubble(264,80,S.mood=="happy"?"$":S.mood=="sad"?"X":"!",S.mood=="happy"?"#16a34a":S.mood=="sad"?"#e11d48":"#d97706");
+  x.font="10px 'VT323',monospace";const c=CHARS[S.who].c,w=x.measureText(c).width+8,l=Math.min(278-w/2,318-w);r(l,189,w,11,"#141a2e");x.fillStyle="#fff";x.fillText(c,l+4,198)}
+ requestAnimationFrame(draw);
+}
+// ---------- telas ----------
+const P=$("panel");
+function hud(){$("hName").textContent=S.name||"—";$("hScore").textContent=S.score;$("hHealth").textContent=S.health+"%";
+ const f=$("fill");f.style.width=S.health+"%";f.style.background=S.health>=60?"var(--ok)":S.health>=30?"var(--gold)":"var(--bad)"}
+function home(){
+ S={name:"",i:0,hits:0,score:0,health:60,start:0,time:0,streak:0,playing:false,who:null,mood:"neutral",id:null};hud();$("hTime").textContent="00:00";
+ P.innerHTML=`<div class="title">FINANÇAS QUEST</div><div class="who">O Dia a Dia do Analista</div>
+ <p>Seis problemas vão bater na sua mesa hoje. Tome boas decisões e mantenha a saúde financeira da empresa.</p>
+ <form id="f" novalidate style="display:flex;flex-direction:column;gap:10px">
+ <label for="nm">Seu nome (obrigatório)</label><input id="nm" maxlength="20" autocomplete="off" required><div id="err" role="alert"></div>
+ <div class="row"><button type="submit">▶ Iniciar Expediente</button><button type="button" class="sec" id="rk">Ver Ranking</button></div></form>`;
+ $("f").onsubmit=e=>{e.preventDefault();const n=$("nm").value.trim();if(!n){$("err").textContent="Digite seu nome para começar.";sfx.no();$("nm").focus();return}
+  sfx.click();S.name=n;S.start=Date.now();S.playing=true;hud();question()};
+ $("rk").onclick=()=>{sfx.click();showRank()};$("nm").focus();
+}
+function table(list,me){
+ const d=document.createElement("div");d.className="scroll";
+ if(!list.length){d.innerHTML="<p class='mut'>Nenhuma partida registrada ainda.</p>";return d}
+ const t=document.createElement("table");t.innerHTML="<tr><th>#</th><th>Nome</th><th>Acertos</th><th>Pontos</th><th>Tempo</th></tr>";
+ sortR(list).forEach((e,i)=>{const tr=t.insertRow();if(e.id===me)tr.className="me";
+  [i+1,e.name+(e.id===me?" ◀":""),e.hits+"/6",e.score,fmt(e.time)].forEach((v,k)=>{const c=tr.insertCell();c.textContent=v;if(k==1)c.className="nm"})});
+ d.appendChild(t);return d;
+}
+function showRank(confirming){
+ const D=$("dlg");D.innerHTML=`<h2>${confirming?"Apagar o ranking?":"🏆 Ranking Geral"}</h2>`;
+ const row=document.createElement("div");row.className="row";
+ const btn=(t,c,fn)=>{const b=document.createElement("button");b.textContent=t;b.className=c;b.onclick=()=>{sfx.click();fn()};row.appendChild(b)};
+ if(confirming){D.insertAdjacentHTML("beforeend","<p>Todos os resultados salvos neste navegador serão apagados. Essa ação não pode ser desfeita.</p>");
+  btn("Cancelar","sec",()=>showRank());btn("Sim, apagar","danger",()=>{save([]);showRank()})}
+ else{D.appendChild(table(load()));btn("Fechar","",()=>D.close());btn("Resetar ranking","danger",()=>showRank(true))}
+ D.appendChild(row);if(!D.open)D.showModal();
+}
+function question(){
+ const q=Q[S.i],c=CHARS[q.who];S.who=q.who;S.mood="neutral";
+ const opts=q.o.map((t,k)=>({t,ok:k==0}));for(let i=2;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+ P.innerHTML=`<div class="mut">Desafio ${S.i+1} de ${Q.length}</div><h2>${q.t}</h2><div class="who">${c.n} · ${c.c}</div><p>“${q.s}”</p>`;
+ const btns=opts.map((o,k)=>{const b=document.createElement("button");b.className="opt";b.innerHTML=`<i>${k+1}</i><span></span>`;b.lastChild.textContent=o.t;P.appendChild(b);
+  b.onclick=()=>answer(o,b,btns,opts,q);return b});
+ P.scrollTop=0;
+}
+function answer(o,b,btns,opts,q){
+ if(btns[0].disabled)return;
+ btns.forEach((e,k)=>{e.disabled=true;if(opts[k].ok){e.classList.add("right");e.firstChild.textContent="✔"}});
+ let gain=0;
+ if(o.ok){S.hits++;S.streak++;gain=100+(S.streak-1)*20;S.score+=gain;S.health=Math.min(100,S.health+10);S.mood="happy";sfx.ok()}
+ else{b.classList.add("wrong");b.firstChild.textContent="✘";S.streak=0;S.health=Math.max(0,S.health-12);S.mood="sad";sfx.no()}
+ hud();
+ const last=S.i==Q.length-1;if(last){S.time=Math.round((Date.now()-S.start)/1000);S.playing=false}
+ P.insertAdjacentHTML("beforeend",`<div id="fb" class="${o.ok?"":"no"}"><strong>${o.ok?"DECISÃO CERTA! +"+gain+" pts · saúde +10":"DECISÃO ERRADA · saúde -12"}</strong><p>${o.ok?q.ok:q.no}</p></div><button id="nx">${last?"Ver resultado ▶":"Próximo problema ▶"}</button>`);
+ $("nx").onclick=()=>{sfx.click();S.i++;last?finish():question()};
+ $("nx").focus({preventScroll:true});$("nx").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function finish(){
+ const title=S.hits==6?"CFO":S.hits==5?"Gerente Financeiro":S.hits>=3?"Analista Pleno":S.hits>=1?"Analista Júnior":"Estagiário em Treinamento";
+ S.id=Date.now()+"-"+Math.random();S.who="ceo";S.mood=S.hits>=4?"happy":S.hits>=3?"neutral":"sad";
+ const list=load();list.push({id:S.id,name:S.name,hits:S.hits,score:S.score,time:S.time});save(list);sfx.win();
+ P.innerHTML=`<h2>Fim do expediente!</h2><div class="who" id="who"></div><h2 style="color:var(--ok)">Cargo: ${title}</h2>
+ <p>Acertos: <b>${S.hits}/6</b> · Pontos: <b>${S.score}</b> · Tempo: <b>${fmt(S.time)}</b> · Saúde: <b>${S.health}%</b></p><h2>🏆 Ranking Geral</h2>`;
+ $("who").textContent=S.name;P.appendChild(table(list,S.id));
+ P.insertAdjacentHTML("beforeend",`<button id="new">Novo Jogador</button>`);$("new").onclick=()=>{sfx.click();home()};
+ P.scrollTop=0;const me=P.querySelector("tr.me");if(me){const d=me.closest(".scroll");d.scrollTop=me.offsetTop-d.clientHeight/2}
+}
+setInterval(()=>{if(S.playing)$("hTime").textContent=fmt(Math.round((Date.now()-S.start)/1000))},500);
+$("mute").onclick=()=>{muted=!muted;$("mute").textContent="SOM: "+(muted?"OFF":"ON");sfx.click()};
+addEventListener("keydown",e=>{if(S.playing&&!$("dlg").open&&"123".includes(e.key)){const b=P.querySelectorAll(".opt")[e.key-1];if(b)b.click()}});
+home();requestAnimationFrame(draw);
+</script>
+</body>
+</html>
